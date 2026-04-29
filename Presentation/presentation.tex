@@ -1,0 +1,243 @@
+\documentclass{beamer}
+\usetheme{Boadilla}
+\usecolortheme{beaver}
+\usepackage[english]{babel}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric-comp,sorting=none]{biblatex}
+\bibliography{bibliography}
+
+\title{Numerical Solution Methods and Simulation of SDEs}
+\subtitle{Final Project for Stochastic Processes}
+\author{Anton von Nandelstadh}
+\institute{Uppsala University}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}
+	We will be looking at numerical solutions of Itô processes. Recall:
+	\begin{definition}[Itô process]
+		An Itô process is a stochastic process $X = \{X_t\}_{t_0 \leq t \leq T}$ satisfying the stochastic differential equation
+		\begin{equation*}
+			dX_t = a(t, X_t) dt + b(t, X_t)dB_t
+		\end{equation*}
+		on $t_0 \leq t \leq T$.
+	\end{definition}
+\end{frame}
+
+\begin{frame}
+	\begin{definition}[Euler-Maruyama Approximation]
+		Given an Itô process $X = \{X_t\}_{t_0 \leq t \leq T}$ and a time discretization $t_0 = \tau_0 < \tau_1 < \ldots < \tau_N = T$ of $[t_0, T]$, an Euler approximation is a stochastic process $Y = \{Y_t\}_{t_0 \leq t \leq T}$ satisfying 
+		\begin{equation*}
+			Y_{n+1} = Y_n + a(\tau_n, Y_n)(\tau_{n+1} - \tau_n) + b(\tau_n, Y_N)(W_{\tau_n +1} - W_{\tau_n})
+		\end{equation*}
+		for $n = 0, 1, \ldots, N-1$ with initial value
+		\begin{equation*}
+			Y_0 = X_0.
+		\end{equation*}
+	\end{definition}
+	Note that with $b=0$, the SDE for the Itô process reduces to 
+	\begin{equation*}
+		\frac{dx}{dt} = a(t,x)
+	\end{equation*}
+	and the approximation reduces to the Euler approximation for deterministic differential equations.
+\end{frame}
+
+\begin{frame}
+	Using short-hand notation, we can write the Euler scheme as
+	\begin{equation*}
+		Y_{n+1} = Y_n + a\Delta t + b\Delta W
+	\end{equation*}
+	where
+	\begin{equation*}
+		\Delta t = \tau_{n+1} - \tau_n
+	\end{equation*}
+	and
+	\begin{equation*}
+		\Delta W = W_{\tau_{n+1}} - W_{\tau_n}
+	\end{equation*}
+	is an $N(0, \Delta t)$ random variable.
+\end{frame}
+
+\begin{frame}
+	\begin{definition}
+		A time discrete approximation $Y^\delta$ with maximum step size $\delta$, converges strongly to the Itô process X at time T if
+		\begin{equation*}
+			\lim_{\delta \downarrow 0} \mathbb{E}\left[\left|X_T - Y^\delta(T)\right|\right] = 0.
+		\end{equation*}
+	\end{definition}
+	\begin{definition}
+		The approximation $Y^\delta$ converges strongly with order $\gamma > 0$ at time $T$ if there exists constant $C>0$ and $\delta_0 > 0$ such that
+		\begin{equation*}
+			\epsilon(\delta) = \mathbb{E}\left[\left|X_t - Y^\delta (T)\right|\right] \leq C\delta^\gamma
+		\end{equation*}
+	\end{definition}
+\end{frame}
+
+\begin{frame}
+	\begin{definition}
+		The time discrete approximation $Y^\delta$ converges weakly to $X$ at time $T$ with respect to the class $\mathcal{C}$ of test functions $g:\mathbb{R}^d \to \mathbb{R}$ if we have
+		\begin{equation*}
+			\lim_{\delta \to 0}\left| \mathbb{E}[g(X_t)] - \mathbb{E}[g(Y^\delta (T))]\right| = 0
+		\end{equation*}
+	\end{definition}
+
+	\begin{definition}
+		The approximation $Y^\delta$ converges weakly with order $\beta > 0$ to $X$ at time $T$ if for each $g \in \mathcal{C}_P^{2(\beta +1)}(\mathbb{R}^d, \mathbb{R})$ there exists positive finite constants $C, \delta_0$ such that
+		\begin{equation*}
+			\left|\mathbb{E}[g(X_T)] - \mathbb{E}[g(Y^\delta(T))]\right| \leq C\delta^\beta
+		\end{equation*}
+	\end{definition}
+\end{frame}
+
+\begin{frame}
+	A very common tool in deterministic numerics is the Taylor expansion, and we would like to have an analogue for stochastic differential equations. For simplicy, we only consider the autonomous Itô process
+	\begin{equation*}
+		dX_t = a(X_t)dt + b(X_t)dB_t
+	\end{equation*}
+	The Itô lemma gives us
+	\begin{equation}
+		\label{eq:ito}
+		df(X_t) = \left\{ a \frac{\partial}{\partial X}f(X_t) + \frac{1}{2}b^2(X_t)\frac{\partial^2}{\partial X^2}f(X_t) \right\}dt + b(X_t)\frac{\partial}{\partial X}f(X_t)dB_t
+	\end{equation}
+\end{frame}
+
+\begin{frame}
+	Defining
+	\begin{align*}
+		\mathcal{L}^0 &= a \frac{\partial}{\partial X} + \frac{1}{2}b^2(X)\frac{\partial^2}{\partial X^2} \\
+		\mathcal{L}^1 &= b (X) \frac{\partial}{\partial X} 
+	\end{align*}
+	
+	equation (\ref{eq:ito}) becomes
+	\begin{equation}
+		df(X_t) = \mathcal{L}^0 f(X_t)dt + \mathcal{L}^1 f(X_t)dB_t.
+	\end{equation}
+
+	That is,
+
+	\begin{equation}
+		\label{eq:ito2}
+		f(X_t) = f(X_{t_0}) + \int_{t_0}^t \mathcal{L}^0 f(X_s)ds + \int_{t_0}^t \mathcal{L}^1 f(X_s) dB_s
+	\end{equation}
+\end{frame}
+
+\begin{frame}
+\begin{enumerate}
+	\item Choose $f(x) = x$, then Eq.~(\ref{eq:ito2}) becomes
+\begin{equation}
+		\label{eq:p1}
+		X_t = X_{t_0} + \int_{t_0}^{t} a(X_s)\,ds + \int_{t_0}^{t} b(X_s)\,dW_s
+\tag{6}
+\end{equation}
+
+\item Choose $f(x) = a(x)$, then Eq.~(\ref{eq:ito2}) becomes
+\begin{equation}
+		\label{eq:p2}
+		a(X_t) = a(X_{t_0}) + \int_{t_0}^{t} \mathcal{L}^0 a(X_s)\,ds + \int_{t_0}^{t} \mathcal{L}^1 a(X_s)\,dW_s
+\tag{7}
+\end{equation}
+
+\item Similarly, choose $f(x) = b(x)$, then Eq.~(\ref{eq:ito2}) becomes
+\begin{equation}
+		\label{eq:p3}
+		b(X_t) = b(X_{t_0}) + \int_{t_0}^{t} \mathcal{L}^0 b(X_s)\,ds + \int_{t_0}^{t} \mathcal{L}^1 b(X_s)\,dW_s
+\tag{8}
+\end{equation}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}
+	Substituting Eqs.~(\ref{eq:p2}) and (\ref{eq:p3}) into Eq.~(\ref{eq:p1}) leads to
+\begin{align}
+	\label{eq:nasty}
+	\begin{split}
+		X_t &= X_{t_0} \\
+			&+ \int_{t_0}^{t} \Bigg\{ a(X_{t_0}) 
+				+ \int_{t_0}^{s_1} \mathcal{L}^0 a(X_{s_2})\,ds_2 
+			+ \int_{t_0}^{s_1} \mathcal{L}^1 a(X_{s_2})\,dW_{s_2} \Bigg\} ds_1 \notag \\
+			&+ \int_{t_0}^{t} \Bigg\{ b(X_{t_0})
+				+ \int_{t_0}^{s_1} \mathcal{L}^0 b(X_{s_2})\,ds_2 
+			+ \int_{t_0}^{s_1} \mathcal{L}^1 b(X_{s_2})\,dW_{s_2} \Bigg\} dB_{s_1}
+\end{split}
+\end{align}
+\end{frame}
+
+\begin{frame}
+In the above, we use the shorthand notation:
+\begin{align*}
+\mathcal{L}^0 a &= a \frac{\partial}{\partial X} a + \frac{1}{2} b^2(X) \frac{\partial^2}{\partial X^2} a = aa' + \tfrac{1}{2} b^2 a'' \\
+\mathcal{L}^0 b &= ab' + \tfrac{1}{2} b^2 b'' \\
+\mathcal{L}^1 a &= b \frac{\partial}{\partial X} a = ba' \\
+\mathcal{L}^1 b &= bb'.
+\end{align*}
+
+Combining all of the double integrals into an error term $R$ turns Eq.(\ref{eq:nasty}) into
+\begin{equation}
+	X_t = X_{t_0} + a(X_{t_0}) \int_{t_0}^{t} ds_1 
+	+ b(X_{t_0}) \int_{t_0}^{t} dW_{s_1} + R
+\end{equation}
+\end{frame}
+
+\begin{frame}
+	By repeating the process of substitution once more, we get the stochastic Taylor expansion
+	\begin{align}
+		X_t &= X_{t_0} + a(X_{t_0}) \int_{t_0}^{t} ds_1 
+		+ b(X_{t_0}) \int_{t_0}^{t} dW_{s_1} \notag \\
+			&\quad + b(X_{t_0}) b'(X_{t_0}) \int_{t_0}^{t} \int_{t_0}^{s_1} dW_{s_2}\,dW_{s_1}
+		+ \tilde{R}
+	\end{align}
+
+where $\tilde{R}$ is a new remainder.
+\end{frame}
+
+\begin{frame}
+	Recall the Euler scheme which we defined as
+	\begin{equation*}
+		Y_{n+1} = Y_n + a\Delta t + b\Delta W.
+	\end{equation*}
+	It is now (hopefully) clear, that this corresponds to the truncated Itô-Taylor expansion containing only Brownian integrals of order 1.
+
+	Q: Can use a larger truncation to get a more accurate approximation?
+
+	A: Yes!
+\end{frame}
+
+\begin{frame}
+	The double integral term of the Itô-Taylor expansion is
+	
+	\begin{equation*}
+		b(X_{t_0}) b'(X_{t_0}) \int_{t_0}^{t} \int_{t_0}^{s_1} dW_{s_2}\,dW_{s_1}.
+	\end{equation*}
+
+	Adding this to the Euler-Maruyama scheme, we obtain the Milstein approximation
+	
+	\begin{definition}[Milstein Approximation]
+		Given an Itô process $X = \{X_t\}_{t_0 \leq t \leq T}$ and a time discretization $t_0 = \tau_0 < \tau_1 < \ldots < \tau_N = T$ of $[t_0, T]$, an Milstein approximation is a stochastic process $Y = \{Y_t\}_{t_0 \leq t \leq T}$ satisfying 
+		\begin{equation*}
+			Y_{n+1} = Y_n + a\Delta t + b\Delta W + \frac{1}{2}bb'((\Delta W)^2 - \Delta t).
+		\end{equation*}
+		for $n = 0, 1, \ldots, N-1$ with initial value
+		\begin{equation*}
+			Y_0 = X_0.
+		\end{equation*}
+	\end{definition}
+\end{frame}
+
+\begin{frame}
+	\begin{itemize}
+		\item We claim (without proof) that the Euler scheme converges strongly with order 0.5, and that the Milstein converges strongly with order 1. 
+		\item In fact, we claim (also without proof) that one can obtain any order of convergence by adding sufficiently many terms of the Itô-Taylor expansion.
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\frametitle{References}
+	\nocite{*}
+	\printbibliography
+\end{frame}
+\end{document}
