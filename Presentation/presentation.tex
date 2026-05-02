@@ -4,6 +4,7 @@
 \usepackage[english]{babel}
 \usepackage{csquotes}
 \usepackage[backend=biber,style=numeric-comp,sorting=none]{biblatex}
+\usepackage{subcaption}
 \bibliography{bibliography}
 
 \title{Numerical Solution Methods and Simulation of SDEs}
@@ -200,8 +201,8 @@ where $\tilde{R}$ is a new remainder.
 	\begin{equation*}
 		Y_{n+1} = Y_n + a\Delta t + b\Delta W.
 	\end{equation*}
-	It is now (hopefully) clear, that this corresponds to the truncated Itô-Taylor expansion containing only Brownian integrals of order 1.
-
+	It is now (hopefully) clear, that this corresponds to the truncated Itô-Taylor expansion containing only Brownian integrals of order 1. \\
+	~\\
 	Q: Can use a larger truncation to get a more accurate approximation?
 
 	A: Yes!
@@ -233,6 +234,98 @@ where $\tilde{R}$ is a new remainder.
 		\item We claim (without proof) that the Euler scheme converges strongly with order 0.5, and that the Milstein converges strongly with order 1. 
 		\item In fact, we claim (also without proof) that one can obtain any order of convergence by adding sufficiently many terms of the Itô-Taylor expansion.
 \end{itemize}
+\end{frame}
+
+\begin{frame}
+	\begin{definition}[Ornstein-Uhlenbeck]
+		The Ornstein-Uhlenbeck (OU) process is defined by the stochastic differential equation
+		\begin{equation}
+			dX_t = \theta (\mu - X_t)dt + \sigma dB_t.
+		\end{equation}
+	\end{definition}
+	\begin{theorem}
+		The OU process has analytic solution given by
+		\begin{equation}
+			X_t = \mu + (X_0 - \mu)e^{-\theta t} + \sigma \int_0^t e^{- \theta (t-s)} dB_s
+		\end{equation}
+	\end{theorem}
+\end{frame}
+
+\begin{frame}
+	The Euler scheme for the OU case becomes
+	\begin{align}
+		Y_{n+1} &= Y_n + a\Delta t + b \Delta B \\
+				&= Y_n + \theta(\mu - Y_n)\Delta t + \sigma \Delta B \\
+				&= Y_n + \theta(\mu - Y_n)\Delta t + \sigma Z \sqrt{\Delta t}.
+	\end{align}
+	where $Z \sim N(0, 1)$. In the case of the OU process, the Milstein scheme reduces to the Euler-Maruyama scheme. This is because $b' = \sigma' = 0$ so the additional term $\frac{1}{2}bb'((\Delta W)^2 - \Delta t)$ reduces to zero. 
+\end{frame}
+
+\begin{frame}
+	\begin{figure}
+	\begin{center}
+		\includegraphics[width=0.8\linewidth]{OU.png}
+	\end{center}
+	\caption{Solution of OU process with $X_0 = 1$ and $\mu = 5$ using $\Delta t = 0.001$.}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	\begin{definition}[Geometric Brownian motion]
+		The Geometric Brownian motion (GBM) process is defined by the stochastic differential equation
+		\begin{equation}
+			dX_t = \mu X_t dt + \sigma X_t dB_t
+		\end{equation}
+	\end{definition}
+	\begin{theorem}
+		The GBM process has analytic solution given by
+		\begin{equation}
+			X_t = X_0exp\left\{(\mu - \frac{1}{2}\sigma^2)t + \sigma B_t\right\}.
+		\end{equation}
+	\end{theorem}
+\end{frame}
+
+\begin{frame}
+	The Euler scheme for GBM is given by
+	\begin{equation}
+		Y_{n+1} = Y_n + \mu Y_n \Delta t + \sigma Y_n \Delta B_t
+	\end{equation}
+
+	The Milstein scheme, on the other hand, is given by
+	\begin{equation}
+		Y_{n+1} = Y_n \mu Y_n \Delta t + \sigma Y_n \Delta B_t + \frac{1}{2}\sigma^2 Y_n ((\Delta B)^2 - \Delta t)
+	\end{equation}
+
+	We see that the Euler scheme does 
+\end{frame}
+
+\begin{frame}
+	\begin{figure}
+		\begin{center}
+			\begin{subfigure}{0.4\linewidth}
+				\includegraphics[width=\linewidth]{GBM.png}
+				% \caption{A}
+			\end{subfigure}
+			\begin{subfigure}{0.4\linewidth}
+				\includegraphics[width=\linewidth]{GBM2.png}
+				% \caption{B}
+			\end{subfigure}
+			\caption{Two instances of Geometric Brownian motion}
+		\end{center}
+	\end{figure}
+\end{frame}
+
+\begin{frame}
+	Challenges with explicit Taylor approximations
+	Taylor approximations work quite well in most situations when SDEs are sufficiently "well-behaved", that is, the drift and diffusion are sufficiently smooth.
+	\\
+	~\\
+	However, they struggle for example with SDEs where the drift is singular, such as the Bessel process
+	\begin{equation*}
+		dX_t = dB_t + \frac{n-1}{2}\frac{dt}{X_t}.
+	\end{equation*}
+	The Euler and Milstein schemes can behave quite poorly with these kinds of equations, and they require more advanced and computationally heavier methods like regularization or implicit methods.
+	
 \end{frame}
 
 \begin{frame}
