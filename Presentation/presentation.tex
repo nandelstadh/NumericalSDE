@@ -98,12 +98,12 @@
 \begin{frame}
 	A very common tool in deterministic numerics is the Taylor expansion, and we would like to have an analogue for stochastic differential equations. For simplicy, we only consider the autonomous Itô process
 	\begin{equation*}
-		dX_t = a(X_t)dt + b(X_t)dB_t
+		dX_t = a(X_t)dt + b(X_t)dW_t
 	\end{equation*}
 	The Itô lemma gives us
 	\begin{equation}
 		\label{eq:ito}
-		df(X_t) = \left\{ a \frac{\partial}{\partial X}f(X_t) + \frac{1}{2}b^2(X_t)\frac{\partial^2}{\partial X^2}f(X_t) \right\}dt + b(X_t)\frac{\partial}{\partial X}f(X_t)dB_t
+		df(X_t) = \left\{ a \frac{\partial}{\partial X}f(X_t) + \frac{1}{2}b^2(X_t)\frac{\partial^2}{\partial X^2}f(X_t) \right\}dt + b(X_t)\frac{\partial}{\partial X}f(X_t)dW_t
 	\end{equation}
 \end{frame}
 
@@ -116,14 +116,14 @@
 	
 	equation (\ref{eq:ito}) becomes
 	\begin{equation}
-		df(X_t) = \mathcal{L}^0 f(X_t)dt + \mathcal{L}^1 f(X_t)dB_t.
+		df(X_t) = \mathcal{L}^0 f(X_t)dt + \mathcal{L}^1 f(X_t)dW_t.
 	\end{equation}
 
 	That is,
 
 	\begin{equation}
 		\label{eq:ito2}
-		f(X_t) = f(X_{t_0}) + \int_{t_0}^t \mathcal{L}^0 f(X_s)ds + \int_{t_0}^t \mathcal{L}^1 f(X_s) dB_s
+		f(X_t) = f(X_{t_0}) + \int_{t_0}^t \mathcal{L}^0 f(X_s)ds + \int_{t_0}^t \mathcal{L}^1 f(X_s) dW_s
 	\end{equation}
 \end{frame}
 
@@ -133,39 +133,36 @@
 \begin{equation}
 		\label{eq:p1}
 		X_t = X_{t_0} + \int_{t_0}^{t} a(X_s)\,ds + \int_{t_0}^{t} b(X_s)\,dW_s
-\tag{6}
 \end{equation}
 
 \item Choose $f(x) = a(x)$, then Eq.~(\ref{eq:ito2}) becomes
 \begin{equation}
 		\label{eq:p2}
 		a(X_t) = a(X_{t_0}) + \int_{t_0}^{t} \mathcal{L}^0 a(X_s)\,ds + \int_{t_0}^{t} \mathcal{L}^1 a(X_s)\,dW_s
-\tag{7}
 \end{equation}
 
 \item Similarly, choose $f(x) = b(x)$, then Eq.~(\ref{eq:ito2}) becomes
 \begin{equation}
 		\label{eq:p3}
 		b(X_t) = b(X_{t_0}) + \int_{t_0}^{t} \mathcal{L}^0 b(X_s)\,ds + \int_{t_0}^{t} \mathcal{L}^1 b(X_s)\,dW_s
-\tag{8}
 \end{equation}
 \end{enumerate}
 \end{frame}
 
 \begin{frame}
 	Substituting Eqs.~(\ref{eq:p2}) and (\ref{eq:p3}) into Eq.~(\ref{eq:p1}) leads to
-\begin{align}
+\begin{equation}
 	\label{eq:nasty}
 	\begin{split}
 		X_t &= X_{t_0} \\
 			&+ \int_{t_0}^{t} \Bigg\{ a(X_{t_0}) 
 				+ \int_{t_0}^{s_1} \mathcal{L}^0 a(X_{s_2})\,ds_2 
-			+ \int_{t_0}^{s_1} \mathcal{L}^1 a(X_{s_2})\,dW_{s_2} \Bigg\} ds_1 \notag \\
+			+ \int_{t_0}^{s_1} \mathcal{L}^1 a(X_{s_2})\,dW_{s_2} \Bigg\} ds_1 \\
 			&+ \int_{t_0}^{t} \Bigg\{ b(X_{t_0})
 				+ \int_{t_0}^{s_1} \mathcal{L}^0 b(X_{s_2})\,ds_2 
-			+ \int_{t_0}^{s_1} \mathcal{L}^1 b(X_{s_2})\,dW_{s_2} \Bigg\} dB_{s_1}
-\end{split}
-\end{align}
+			+ \int_{t_0}^{s_1} \mathcal{L}^1 b(X_{s_2})\,dW_{s_2} \Bigg\} dW_{s_1}
+	\end{split}
+\end{equation}
 \end{frame}
 
 \begin{frame}

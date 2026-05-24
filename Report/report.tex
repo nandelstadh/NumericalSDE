@@ -31,6 +31,8 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage{amssymb}
+\usepackage{csquotes}
 
  % this chunk defines the colors for code inclusion
 \lstset{
@@ -48,6 +50,9 @@
 }
 
 \addbibresource{references.bib}
+
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}{Theorem}[section]
 
 \begin{document}
 
@@ -99,20 +104,276 @@ Anton \textsc{von Nandelstadh}\\ % Your name
 \vfill % Fill the rest of the page with whitespace
 
 \end{titlepage}
-\section{Plan}
 
-My idea is to write about different methods of solving SDEs numerically, the convergence of these methods. My main reference for this would be Kloeden and Platen \cite{Kloeden_Platen_1999}. Then I would also like to have a section which implements these solvers to simulate some SDE. 
+\section{Introduction}
+For deterministc ordinary differential equations, Taylor expansions motivate many of the simple explicit numerical techniques available, such as the Euler and midpoint methods.\cite{Butcher2008} Hence, in order to develop numerical techniques for stochastic differential equations, we proceed on a similar path, by first developing the theory of stochastic Taylor expansions. The theory of stochastic Taylor expansions motivate us to first extend the Euler method to the Euler-Maruyama method, its stochastic equivalent, and then to explicit stochastic techniques with stronger order of convergence, such as the Milstein scheme.\cite{Kloeden1999}
 
-\subsection{Solvers}
-\begin{itemize}
-	\item Stochastic Taylor expansions
-	\item Convergence notions
-	\item Euler-Maruyama approximation
-	\item Milstein approximation
-\end{itemize}
+There are many more numerical techniques for stochastic differential equations which fall outside the scope of this work. These include implicit schemes, similar to the Runge-Kutta solvers used for ordinary differential equations. \cite{Kloeden1999} The reason for limiting our work to stochastic Taylor expansions and numerical techniques based on them, is that these are the simplest and most intuitive. Once one understands the Euler-Maruyama and Milstein schemes, and their limitations, one can begin looking at further techniques which mitigate these limitations.
 
-\subsection{Solutions}
-After developing some theoretical notions regarding the different solvers and their convergence and/or stability, I would then apply them to some problem. For example, comparing their performance for generative machine learning tasks, then creating simulations and plotting solutions for the different solvers \cite{Song_2021} \cite{Lipman_2024}.
+\section{Numerical Solutions}
+We begin by giving two central definitions, that of the Itô process and the Euler-Maruyama approximation.
 
+\begin{definition}[Itô process]
+	An Itô process is a stochastic process $X = \{X_t\}_{t_0 \leq t \leq T}$ satisfying the stochastic differential equation
+	\begin{equation*}
+		dX_t = a(t, X_t) dt + b(t, X_t)dB_t
+	\end{equation*}
+	on $t_0 \leq t \leq T$.
+\end{definition}
+
+\begin{definition}[Euler-Maruyama Approximation]
+	Given an Itô process $X = \{X_t\}_{t_0 \leq t \leq T}$ and a time discretization $t_0 = \tau_0 < \tau_1 < \ldots < \tau_N = T$ of $[t_0, T]$, an Euler-Maruyama approximation is a stochastic process $Y = \{Y_t\}_{t_0 \leq t \leq T}$ satisfying 
+	\begin{equation*}
+		Y_{n+1} = Y_n + a(\tau_n, Y_n)(\tau_{n+1} - \tau_n) + b(\tau_n, Y_N)(W_{\tau_n +1} - W_{\tau_n})
+	\end{equation*}
+	for $n = 0, 1, \ldots, N-1$ with initial value
+	\begin{equation*}
+		Y_0 = X_0.
+	\end{equation*}
+\end{definition}
+Note that with $b=0$, the SDE for the Itô process reduces to 
+\begin{equation*}
+	\frac{dx}{dt} = a(t,x)
+\end{equation*}
+and the approximation reduces to the Euler approximation for deterministic differential equations.
+
+
+Using short-hand notation, we can write the Euler-Maruyama scheme as
+\begin{equation*}
+	Y_{n+1} = Y_n + a\Delta t + b\Delta W
+\end{equation*}
+where
+\begin{equation*}
+	\Delta t = \tau_{n+1} - \tau_n
+\end{equation*}
+and
+\begin{equation*}
+	\Delta W = W_{\tau_{n+1}} - W_{\tau_n}
+\end{equation*}
+is an $N(0, \Delta t)$ random variable.
+
+Next, we define two different notions of convergence. As the names suggest, weak convergence implies strong convergence, but not vice versa. \cite{Kloeden1999}
+
+\begin{definition}
+	A time discrete approximation $Y^\delta$ with maximum step size $\delta$, converges strongly to the Itô process X at time T if
+	\begin{equation*}
+		\lim_{\delta \downarrow 0} \mathbb{E}\left[\left|X_T - Y^\delta(T)\right|\right] = 0.
+	\end{equation*}
+\end{definition}
+
+\begin{definition}
+	The approximation $Y^\delta$ converges strongly with order $\gamma > 0$ at time $T$ if there exists constant $C>0$ and $\delta_0 > 0$ such that
+	\begin{equation*}
+		\epsilon(\delta) = \mathbb{E}\left[\left|X_t - Y^\delta (T)\right|\right] \leq C\delta^\gamma
+	\end{equation*}
+\end{definition}
+
+
+\begin{definition}
+	The time discrete approximation $Y^\delta$ converges weakly to $X$ at time $T$ with respect to the class $\mathcal{C}$ of test functions $g:\mathbb{R}^d \to \mathbb{R}$ if we have
+	\begin{equation*}
+		\lim_{\delta \to 0}\left| \mathbb{E}[g(X_t)] - \mathbb{E}[g(Y^\delta (T))]\right| = 0
+	\end{equation*}
+\end{definition}
+
+\begin{definition}
+	The approximation $Y^\delta$ converges weakly with order $\beta > 0$ to $X$ at time $T$ if for each $g \in \mathcal{C}_P^{2(\beta +1)}(\mathbb{R}^d, \mathbb{R})$ there exists positive finite constants $C, \delta_0$ such that
+	\begin{equation*}
+		\left|\mathbb{E}[g(X_T)] - \mathbb{E}[g(Y^\delta(T))]\right| \leq C\delta^\beta
+	\end{equation*}
+\end{definition}
+
+Here $\mathcal{C}_P^{2(\beta +1)}(\mathbb{R}^d, \mathbb{R})$ denotes the space of $2(\beta + 1)$ differentiable functions, which together with their partial derivatives up to order $2(\beta + 1)$ are of polynomial growth. In particular, this choice of test functions contains all polynomials. The definition of weak convergence is included here mostly for completeness, but it is useful when we are only interested in the convergence of some moment or functional, and do not require strong convergence.
+
+A very common tool in deterministic numerics is the Taylor expansion, and we would like to have an analogue for stochastic differential equations. For simplicy, we only consider the autonomous Itô process
+\begin{equation*}
+	dX_t = a(X_t)dt + b(X_t)dW_t
+\end{equation*}
+The Itô lemma gives us
+\begin{equation}
+	\label{eq:ito}
+	df(X_t) = \left\{ a \frac{\partial}{\partial X}f(X_t) + \frac{1}{2}b^2(X_t)\frac{\partial^2}{\partial X^2}f(X_t) \right\}dt + b(X_t)\frac{\partial}{\partial X}f(X_t)dW_t
+\end{equation}
+
+Defining
+\begin{align*}
+	\mathcal{L}^0 &= a \frac{\partial}{\partial X} + \frac{1}{2}b^2(X)\frac{\partial^2}{\partial X^2} \\
+	\mathcal{L}^1 &= b (X) \frac{\partial}{\partial X} 
+\end{align*}
+
+equation (\ref{eq:ito}) becomes
+\begin{equation}
+	df(X_t) = \mathcal{L}^0 f(X_t)dt + \mathcal{L}^1 f(X_t)dW_t.
+\end{equation}
+
+That is,
+
+\begin{equation}
+	\label{eq:ito2}
+	f(X_t) = f(X_{t_0}) + \int_{t_0}^t \mathcal{L}^0 f(X_s)ds + \int_{t_0}^t \mathcal{L}^1 f(X_s) dW_s
+\end{equation}
+
+\begin{enumerate}
+\item Choose $f(x) = x$, then Eq.~(\ref{eq:ito2}) becomes
+\begin{equation}
+	\label{eq:p1}
+	X_t = X_{t_0} + \int_{t_0}^{t} a(X_s)\,ds + \int_{t_0}^{t} b(X_s)\,dW_s
+\end{equation}
+
+\item Choose $f(x) = a(x)$, then Eq.~(\ref{eq:ito2}) becomes
+\begin{equation}
+	\label{eq:p2}
+	a(X_t) = a(X_{t_0}) + \int_{t_0}^{t} \mathcal{L}^0 a(X_s)\,ds + \int_{t_0}^{t} \mathcal{L}^1 a(X_s)\,dW_s
+\end{equation}
+
+\item Similarly, choose $f(x) = b(x)$, then Eq.~(\ref{eq:ito2}) becomes
+\begin{equation}
+	\label{eq:p3}
+	b(X_t) = b(X_{t_0}) + \int_{t_0}^{t} \mathcal{L}^0 b(X_s)\,ds + \int_{t_0}^{t} \mathcal{L}^1 b(X_s)\,dW_s
+\end{equation}
+\end{enumerate}
+
+Substituting Eqs.~(\ref{eq:p2}) and (\ref{eq:p3}) into Eq.~(\ref{eq:p1}) leads to
+\begin{equation}
+\label{eq:nasty}
+\begin{split}
+	X_t &= X_{t_0} \\
+		&+ \int_{t_0}^{t} \Bigg\{ a(X_{t_0}) 
+			+ \int_{t_0}^{s_1} \mathcal{L}^0 a(X_{s_2})\,ds_2 
+		+ \int_{t_0}^{s_1} \mathcal{L}^1 a(X_{s_2})\,dW_{s_2} \Bigg\} ds_1 \\
+		&+ \int_{t_0}^{t} \Bigg\{ b(X_{t_0})
+			+ \int_{t_0}^{s_1} \mathcal{L}^0 b(X_{s_2})\,ds_2 
+		+ \int_{t_0}^{s_1} \mathcal{L}^1 b(X_{s_2})\,dW_{s_2} \Bigg\} dW_{s_1}
+\end{split}
+\end{equation}
+
+In the above, we use the shorthand notation:
+\begin{align*}
+\mathcal{L}^0 a &= a \frac{\partial}{\partial X} a + \frac{1}{2} b^2(X) \frac{\partial^2}{\partial X^2} a = aa' + \tfrac{1}{2} b^2 a'' \\
+\mathcal{L}^0 b &= ab' + \tfrac{1}{2} b^2 b'' \\
+\mathcal{L}^1 a &= b \frac{\partial}{\partial X} a = ba' \\
+\mathcal{L}^1 b &= bb'.
+\end{align*}
+
+Combining all of the double integrals into an error term $R$ turns Eq.(\ref{eq:nasty}) into
+\begin{equation}
+X_t = X_{t_0} + a(X_{t_0}) \int_{t_0}^{t} ds_1 
++ b(X_{t_0}) \int_{t_0}^{t} dW_{s_1} + R
+\end{equation}
+
+By repeating the process of substitution once more, we get the stochastic Taylor expansion
+\begin{align}
+	X_t &= X_{t_0} + a(X_{t_0}) \int_{t_0}^{t} ds_1 
+	+ b(X_{t_0}) \int_{t_0}^{t} dW_{s_1} \notag \\
+		&\quad + b(X_{t_0}) b'(X_{t_0}) \int_{t_0}^{t} \int_{t_0}^{s_1} dW_{s_2}\,dW_{s_1}
+	+ \tilde{R}
+\end{align}
+
+where $\tilde{R}$ is a new remainder.
+
+Recall the Euler-Maruyama scheme which we defined as
+\begin{equation*}
+	Y_{n+1} = Y_n + a\Delta t + b\Delta W.
+\end{equation*}
+It is now (hopefully) clear, that this corresponds to the truncated Itô-Taylor expansion containing only Brownian integrals of order 1. \\
+We can now improve upon the Euler-Maruyama method by taking a larger truncation of the stochastic Taylor expansion, and hence getting a better approximation. The double integral term of the Itô-Taylor expansion is
+
+\begin{equation*}
+	b(X_{t_0}) b'(X_{t_0}) \int_{t_0}^{t} \int_{t_0}^{s_1} dW_{s_2}\,dW_{s_1}.
+\end{equation*}
+
+Adding this to the Euler-Maruyama scheme, we obtain the Milstein approximation. \cite{Milstein1979}
+
+\begin{definition}[Milstein Approximation]
+	Given an Itô process $X = \{X_t\}_{t_0 \leq t \leq T}$ and a time discretization $t_0 = \tau_0 < \tau_1 < \ldots < \tau_N = T$ of $[t_0, T]$, an Milstein approximation is a stochastic process $Y = \{Y_t\}_{t_0 \leq t \leq T}$ satisfying 
+	\begin{equation*}
+		Y_{n+1} = Y_n + a\Delta t + b\Delta W + \frac{1}{2}bb'((\Delta W)^2 - \Delta t).
+	\end{equation*}
+	for $n = 0, 1, \ldots, N-1$ with initial value
+	\begin{equation*}
+		Y_0 = X_0.
+	\end{equation*}
+\end{definition}
+
+Finally, we note that the Euler-Maruyama scheme converges strongly with order 0.5, and that the Milstein converges strongly with order 1. In fact, one can obtain any order of convergence by adding sufficiently many terms of the Itô-Taylor expansion. For proofs of these facts, see \cite{Kloeden1999}.
+
+\section{Simulations}
+
+\begin{definition}[Ornstein-Uhlenbeck]
+	The Ornstein-Uhlenbeck (OU) process is defined by the stochastic differential equation
+	\begin{equation}
+		dX_t = \theta (\mu - X_t)dt + \sigma dB_t.
+	\end{equation}
+\end{definition}
+\begin{theorem}
+	The OU process has analytic solution given by
+	\begin{equation}
+		X_t = \mu + (X_0 - \mu)e^{-\theta t} + \sigma \int_0^t e^{- \theta (t-s)} dB_s
+	\end{equation}
+\end{theorem}
+
+The Euler scheme for the OU case becomes
+\begin{align}
+	Y_{n+1} &= Y_n + a\Delta t + b \Delta B \\
+			&= Y_n + \theta(\mu - Y_n)\Delta t + \sigma \Delta B \\
+			&= Y_n + \theta(\mu - Y_n)\Delta t + \sigma Z \sqrt{\Delta t}.
+\end{align}
+where $Z \sim N(0, 1)$. In the case of the OU process, the Milstein scheme reduces to the Euler-Maruyama scheme. This is because $b' = \sigma' = 0$ so the additional term $\frac{1}{2}bb'((\Delta W)^2 - \Delta t)$ reduces to zero. 
+
+\begin{figure}
+\begin{center}
+	\includegraphics[width=0.8\linewidth]{OU.png}
+\end{center}
+\caption{Solutions of an OU process with $X_0 = 1$ and $\mu = 5$ using $\Delta t = 0.001$.}
+\end{figure}
+
+\begin{definition}[Geometric Brownian motion]
+	The Geometric Brownian motion (GBM) process is defined by the stochastic differential equation
+	\begin{equation}
+		dX_t = \mu X_t dt + \sigma X_t dB_t
+	\end{equation}
+\end{definition}
+\begin{theorem}
+	The GBM process has analytic solution given by
+	\begin{equation}
+		X_t = X_0exp\left\{(\mu - \frac{1}{2}\sigma^2)t + \sigma B_t\right\}.
+	\end{equation}
+\end{theorem}
+
+The Euler scheme for GBM is given by
+\begin{equation}
+	Y_{n+1} = Y_n + \mu Y_n \Delta t + \sigma Y_n \Delta B_t
+\end{equation}
+
+The Milstein scheme, on the other hand, is given by
+\begin{equation}
+	Y_{n+1} = Y_n \mu Y_n \Delta t + \sigma Y_n \Delta B_t + \frac{1}{2}\sigma^2 Y_n ((\Delta B)^2 - \Delta t)
+\end{equation}
+
+\begin{figure}
+	\begin{center}
+		\begin{subfigure}{0.4\linewidth}
+			\includegraphics[width=\linewidth]{GBM.png}
+			% \caption{A}
+		\end{subfigure}
+		\begin{subfigure}{0.4\linewidth}
+			\includegraphics[width=\linewidth]{GBM2.png}
+			% \caption{B}
+		\end{subfigure}
+		\caption{Two instances of Geometric Brownian motion}
+	\end{center}
+\end{figure}
+
+\section{Conclusion}
+
+Taylor approximations work quite well in most situations when SDEs are sufficiently "well-behaved", that is, the drift and diffusion are sufficiently smooth.
+\\
+~\\
+However, they struggle for example with SDEs where the drift is singular, such as the Bessel process
+\begin{equation*}
+	dX_t = dB_t + \frac{n-1}{2}\frac{dt}{X_t}.
+\end{equation*}
+The Euler and Milstein schemes can behave quite poorly with these kinds of equations, and they require more advanced and computationally heavier methods like regularization or implicit methods.
+\nocite{*}
 \printbibliography
 \end{document}
