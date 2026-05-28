@@ -106,9 +106,9 @@ Anton \textsc{von Nandelstadh}\\ % Your name
 \end{titlepage}
 
 \section{Introduction}
-For deterministc ordinary differential equations, Taylor expansions motivate many of the simple explicit numerical techniques available, such as the Euler and midpoint methods.\cite{Butcher2008} Hence, in order to develop numerical techniques for stochastic differential equations, we proceed on a similar path, by first developing the theory of stochastic Taylor expansions. The theory of stochastic Taylor expansions motivate us to first extend the Euler method to the Euler-Maruyama method, its stochastic equivalent, and then to explicit stochastic techniques with stronger order of convergence, such as the Milstein scheme.\cite{Kloeden1999}
+For deterministc ordinary differential equations, Taylor expansions motivate many of the simple explicit numerical techniques available, such as the Euler and midpoint methods \cite{Butcher2008}. Hence, in order to develop numerical techniques for stochastic differential equations, we proceed on a similar path, by first developing the theory of stochastic Taylor expansions. The theory of stochastic Taylor expansions motivate us to first extend the Euler method to the Euler-Maruyama method, its stochastic equivalent, and then to explicit stochastic techniques with stronger order of convergence, such as the Milstein scheme \cite{Milstein1979}.
 
-There are many more numerical techniques for stochastic differential equations which fall outside the scope of this work. These include implicit schemes, similar to the Runge-Kutta solvers used for ordinary differential equations. \cite{Kloeden1999} The reason for limiting our work to stochastic Taylor expansions and numerical techniques based on them, is that these are the simplest and most intuitive. Once one understands the Euler-Maruyama and Milstein schemes, and their limitations, one can begin looking at further techniques which mitigate these limitations.
+There are many more numerical techniques for stochastic differential equations which fall outside the scope of this work. These include implicit schemes, similar to the Runge-Kutta solvers used for ordinary differential equations \cite{Kloeden1999}. The reason for limiting our work to stochastic Taylor expansions and numerical techniques based on them, is that these are the simplest and most intuitive. Once one understands the Euler-Maruyama and Milstein schemes, and their limitations, one can begin looking at further techniques which mitigate these limitations.
 
 \section{Numerical Solutions}
 We begin by giving two central definitions, that of the Itô process and the Euler-Maruyama approximation.
@@ -152,7 +152,7 @@ and
 \end{equation*}
 is an $N(0, \Delta t)$ random variable.
 
-Next, we define two different notions of convergence. As the names suggest, weak convergence implies strong convergence, but not vice versa. \cite{Kloeden1999}
+Next, we define two different notions of convergence. As the names suggest, weak convergence implies strong convergence, but not vice versa \cite{Kloeden1999}.
 
 \begin{definition}
 	A time discrete approximation $Y^\delta$ with maximum step size $\delta$, converges strongly to the Itô process X at time T if
@@ -282,10 +282,10 @@ We can now improve upon the Euler-Maruyama method by taking a larger truncation 
 	b(X_{t_0}) b'(X_{t_0}) \int_{t_0}^{t} \int_{t_0}^{s_1} dW_{s_2}\,dW_{s_1}.
 \end{equation*}
 
-Adding this to the Euler-Maruyama scheme, we obtain the Milstein approximation. \cite{Milstein1979}
+Adding this to the Euler-Maruyama scheme, we obtain the Milstein approximation \cite{Milstein1979}.
 
 \begin{definition}[Milstein Approximation]
-	Given an Itô process $X = \{X_t\}_{t_0 \leq t \leq T}$ and a time discretization $t_0 = \tau_0 < \tau_1 < \ldots < \tau_N = T$ of $[t_0, T]$, an Milstein approximation is a stochastic process $Y = \{Y_t\}_{t_0 \leq t \leq T}$ satisfying 
+	Given an Itô process $X = \{X_t\}_{t_0 \leq t \leq T}$ and a time discretization $t_0 = \tau_0 < \tau_1 < \ldots < \tau_N = T$ of $[t_0, T]$, a Milstein approximation is a stochastic process $Y = \{Y_t\}_{t_0 \leq t \leq T}$ satisfying 
 	\begin{equation*}
 		Y_{n+1} = Y_n + a\Delta t + b\Delta W + \frac{1}{2}bb'((\Delta W)^2 - \Delta t).
 	\end{equation*}
@@ -320,11 +320,14 @@ The Euler scheme for the OU case becomes
 \end{align}
 where $Z \sim N(0, 1)$. In the case of the OU process, the Milstein scheme reduces to the Euler-Maruyama scheme. This is because $b' = \sigma' = 0$ so the additional term $\frac{1}{2}bb'((\Delta W)^2 - \Delta t)$ reduces to zero. 
 
+We see in Fig. \ref{fig:ou} that the analytic and Euler-Maruyama solutions of the OU process are almost identical. An OU process is almost the ideal case for the Euler-Maruyama method, since in this case higher-order methods just reduce to Euler-Maruyama.
+
 \begin{figure}
 \begin{center}
 	\includegraphics[width=0.8\linewidth]{OU.png}
 \end{center}
 \caption{Solutions of an OU process with $X_0 = 1$ and $\mu = 5$ using $\Delta t = 0.001$.}
+\label{fig:ou}
 \end{figure}
 
 \begin{definition}[Geometric Brownian motion]
@@ -350,6 +353,8 @@ The Milstein scheme, on the other hand, is given by
 	Y_{n+1} = Y_n \mu Y_n \Delta t + \sigma Y_n \Delta B_t + \frac{1}{2}\sigma^2 Y_n ((\Delta B)^2 - \Delta t)
 \end{equation}
 
+The results of two independent simulations of Geometric Brownian Motion, and respective analytic solutions, are given in Fig. \ref{fig:gbm}. We see that the Milstein scheme outperforms the Euler-Maruyama scheme, as expected.
+
 \begin{figure}
 	\begin{center}
 		\begin{subfigure}{0.4\linewidth}
@@ -361,19 +366,21 @@ The Milstein scheme, on the other hand, is given by
 			% \caption{B}
 		\end{subfigure}
 		\caption{Two instances of Geometric Brownian motion}
+	\label{fig:gbm}
 	\end{center}
 \end{figure}
 
 \section{Conclusion}
 
-Taylor approximations work quite well in most situations when SDEs are sufficiently "well-behaved", that is, the drift and diffusion are sufficiently smooth.
-\\
-~\\
-However, they struggle for example with SDEs where the drift is singular, such as the Bessel process
-\begin{equation*}
+Taylor approximations work quite well in most situations when SDEs are sufficiently "well-behaved", that is, the drift and diffusion are sufficiently smooth. We found that both the Ornstein-Uhlenbeck and Geometric Brownian Motion processes could be simulated by the Euler-Maruyama and Milstein methods.
+
+However, Taylor approximations struggle for example with SDEs where the drift is singular, such as the Bessel process
+\begin{equation}
 	dX_t = dB_t + \frac{n-1}{2}\frac{dt}{X_t}.
-\end{equation*}
-The Euler and Milstein schemes can behave quite poorly with these kinds of equations, and they require more advanced and computationally heavier methods like regularization or implicit methods.
+	\label{eq:bessel}
+\end{equation}
+
+The Euler and Milstein schemes can behave quite poorly with these kinds of equations, and these types of equations require more advanced and computationally heavier methods like regularization or implicit methods. Nevertheless, understanding these simpler method is a necessary first step to tackle more difficult equations like Eq. \ref{eq:bessel}.
 \nocite{*}
 \printbibliography
 \end{document}
